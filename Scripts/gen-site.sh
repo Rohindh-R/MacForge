@@ -13,7 +13,7 @@ FEATURES_MD="$REPO_ROOT/docs/FEATURES.md"
 OUTPUT="$REPO_ROOT/website/features.json"
 
 [ -f "$FEATURES_MD" ] || die "$FEATURES_MD not found"
-mkdir -p "$(dirname "$OUTPUT")"
+mkdir -p "$(dirname "$OUTPUT")" "$BUILD_DIR"
 
 VERSION="$(current_version)"
 
@@ -65,10 +65,8 @@ function json_escape(s) {
 END {
   printf "\n__META__\t%d\t%d\t%s\n", shipped, total, version
 }
-' "$FEATURES_MD" >"$BUILD_DIR/features.tsv.tmp" 2>/dev/null || {
-  mkdir -p "$BUILD_DIR"
+' "$FEATURES_MD" >"$BUILD_DIR/features.tsv.tmp" 2>/dev/null ||
   die "Failed to parse $FEATURES_MD"
-}
 
 # Second pass turns the TSV into JSON, keeping the escaping in one place.
 awk -F'\t' '
