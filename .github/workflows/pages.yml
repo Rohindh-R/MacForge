@@ -1,0 +1,91 @@
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - "docs/FEATURES.md"
+      - "Scripts/gen-site.sh"
+      - "project.yml"
+      - ".github/workflows/pages.yml"
+  release:
+    types: [published] # Refresh the download link when a release ships.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build site
+    runs-on: macos-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Generate feature data
+        run: Scripts/gen-site.sh
+
+      - name: Record the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # Written even when there is no release yet, so the page can fall back to
+          # the releases index rather than rendering a dead download button.
+          if tag=$(gh release view --repo "$REPO" --json tagName --jq .tagName 2>/dev/null); then
+            url=$(gh release view "$tag" --repo "$REPO" \
+              --json assets --jq '.assets[] | select(.name | endswith(".dmg")) | .url' | head -1)
+          else
+            tag=""
+            url=""
+          fi
+          printf '{"tag": "%s", "url": "%s", "repo": "%s"}\n' "$tag" "$url" "$REPO" \
+            > website/release.json
+          cat website/release.json
+
+      - name: Fetch the appcast from the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # SUFeedURL points at the site, but the appcast is produced during the
+          # release, where the signing key is. Missing is not an error: it just means
+          # no signed release has shipped yet, and Sparkle treats an absent feed as
+          # nothing to update to.
+          if ! gh release download --repo "$REPO" --pattern appcast.xml \
+            --dir website --clobber 2>/dev/null; then
+            echo "::notice::No appcast.xml in the latest release; the site ships without one."
+          fi
+
+      - name: Configure Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: website
+
+  deploy:
+    name: Deploy to Pages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5.0.0
