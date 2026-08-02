@@ -135,8 +135,9 @@ chmod 700 "$KEY_DIR"
 KEY_FILE="$KEY_DIR/private"
 cleanup_key() {
   # Overwrite before unlinking: deleting a file leaves its contents on disk.
-  [ -f "$KEY_FILE" ] && dd if=/dev/urandom of="$KEY_FILE" bs=1k count=4 conv=notrunc \
-    >/dev/null 2>&1 || true
+  if [ -f "$KEY_FILE" ]; then
+    dd if=/dev/urandom of="$KEY_FILE" bs=1k count=4 conv=notrunc >/dev/null 2>&1 || true
+  fi
   rm -f "$KEY_FILE"
   rmdir "$KEY_DIR" 2>/dev/null || true
 }
