@@ -1,0 +1,16 @@
+--swiftversion 6.0
+
+--indent 2
+--maxwidth 100
+--wraparguments before-first
+--wrapparameters before-first
+--wrapcollections before-first
+--closingparen balanced
+--commas inline
+--trimwhitespace always
+--stripunusedargs closure-only
+--self remove
+--importgrouping testable-bottom
+--emptybraces no-space
+
+--exclude .build,build,dist,DerivedData,**/Info.plist

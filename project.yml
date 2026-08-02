@@ -1,0 +1,353 @@
+name: MacForge
+
+options:
+  bundleIdPrefix: com.rohindh
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_HARDENED_RUNTIME: YES
+    DEAD_CODE_STRIPPING: YES
+    CLANG_ENABLE_MODULES: YES
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    GCC_TREAT_WARNINGS_AS_ERRORS: YES
+    # MacForge is deliberately NOT sandboxed. Event taps, Accessibility control of
+    # other apps, and writes to other `defaults` domains are all incompatible with
+    # the sandbox. See docs/PLAN.md.
+    ENABLE_APP_SANDBOX: NO
+  configs:
+    Debug:
+      # Ad-hoc signing so the project builds without a Developer ID certificate.
+      CODE_SIGN_IDENTITY: "-"
+      CODE_SIGN_STYLE: Manual
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+    Release:
+      # Requires a "Developer ID Application" certificate. Overridden by CI.
+      CODE_SIGN_IDENTITY: "Developer ID Application"
+      CODE_SIGN_STYLE: Manual
+      SWIFT_COMPILATION_MODE: wholemodule
+
+configs:
+  Debug: debug
+  Release: release
+
+packages:
+  KeyboardShortcuts:
+    url: https://github.com/sindresorhus/KeyboardShortcuts
+    exactVersion: 3.0.1
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.9.5
+
+targets:
+  MacForge:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/MacForge
+    dependencies:
+      - target: MacForgeKit
+        embed: true
+      - package: KeyboardShortcuts
+      - package: Sparkle
+      - target: MacForgeFinder
+        embed: true
+        codeSign: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rohindh.MacForge
+        PRODUCT_NAME: MacForge
+        CODE_SIGN_ENTITLEMENTS: Sources/MacForge/MacForge.entitlements
+        COMBINE_HIDPI_IMAGES: YES
+        # Empty by default so a local build works without the key. Sparkle refuses to
+        # apply any update while it is empty, which is what should happen: an update
+        # nobody can verify is worse than no update.
+        SPARKLE_PUBLIC_KEY: ""
+        LD_RUNPATH_SEARCH_PATHS: ["$(inherited)", "@executable_path/../Frameworks"]
+    info:
+      path: Sources/MacForge/Info.plist
+      properties:
+        CFBundleName: MacForge
+        CFBundleDisplayName: MacForge
+        CFBundleIconFile: AppIcon
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        LSUIElement: false
+        NSHumanReadableCopyright: Copyright © 2026 Rohindh R. All rights reserved.
+        NSAppleEventsUsageDescription: >-
+          MacForge needs to control System Events to toggle system settings such as
+          Dark Mode.
+        NSCameraUsageDescription: MacForge does not use the camera.
+        SUFeedURL: https://rohindh-r.github.io/MacForge/appcast.xml
+        # Replaced at release time from the SPARKLE_PUBLIC_KEY repository variable.
+        # Sparkle refuses every update while this is a placeholder, which is the right
+        # way round: an unsigned update is worse than no update.
+        SUPublicEDKey: $(SPARKLE_PUBLIC_KEY)
+        SUEnableAutomaticChecks: true
+        SUScheduledCheckInterval: 86400
+        CFBundleURLTypes:
+          - CFBundleURLName: com.rohindh.MacForge.action
+            CFBundleURLSchemes: [macforge]
+        NSServices:
+          - NSMessage: copyPath
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Copy Path
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: copyFilename
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Copy Filename
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: copyFileURL
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Copy File URL
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: copyMarkdownLink
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Copy Markdown Link
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: copyContents
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Copy File Contents
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: copyChecksum
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Copy Checksum
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: showFileSize
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Show File Size
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: showDimensions
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Show Dimensions
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: showDates
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Show Dates
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: showAppInfo
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Show App Info
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: makeSymlink
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Make Symlink
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: showSymlinkOriginal
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Show Symlink Original
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: newFolderInside
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/New Folder Inside
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: flattenFolder
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Flatten Folder
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: makeExecutable
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Make Executable
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: unquarantine
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Unquarantine
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: toggleLock
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Lock or Unlock
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: isIdentical
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Are Files Identical
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: copyFolderTree
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Copy Folder Tree
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: openInTerminal
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Open in Terminal
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: newTextFile
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/New Text File
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: updateModifiedDate
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Update Modified Date
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: airDrop
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/AirDrop
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: email
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Email
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: runShortcut
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Run Shortcut
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: moveTo
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Move To
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: combineFolders
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Combine Contents of Folders
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: folderColor
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Set Colour Label
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: toggleHiddenFiles
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Toggle Hidden Files
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: invertSelection
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Invert Selection
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: copyTo
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Copy To
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: shareItems
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Share
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: scanCode
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Scan QR Code
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: copyURLs
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Copy URLs
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: openURLs
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Open URLs
+            NSSendTypes: [NSFilenamesPboardType]
+          - NSMessage: isIdenticalInteractive
+            NSPortName: MacForge
+            NSMenuItem:
+              default: MacForge/Are Files Identical
+            NSSendTypes: [NSFilenamesPboardType]
+
+  MacForgeKit:
+    type: framework
+    platform: macOS
+    sources:
+      - path: Sources/MacForgeKit
+    dependencies:
+      - package: KeyboardShortcuts
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rohindh.MacForge.Kit
+        PRODUCT_NAME: MacForgeKit
+        DEFINES_MODULE: YES
+        SKIP_INSTALL: YES
+    info:
+      path: Sources/MacForgeKit/Info.plist
+      properties:
+        CFBundleName: MacForgeKit
+        CFBundlePackageType: FMWK
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+
+  MacForgeFinder:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: Sources/MacForgeFinder
+    dependencies:
+      - target: MacForgeKit
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rohindh.MacForge.FinderSync
+        PRODUCT_NAME: MacForgeFinder
+        SKIP_INSTALL: YES
+        CODE_SIGN_ENTITLEMENTS: Sources/MacForgeFinder/MacForgeFinder.entitlements
+        LD_RUNPATH_SEARCH_PATHS: ["$(inherited)", "@executable_path/../../../../Frameworks"]
+    info:
+      path: Sources/MacForgeFinder/Info.plist
+      properties:
+        CFBundleName: MacForgeFinder
+        CFBundlePackageType: XPC!
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.FinderSync
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).FinderSyncExtension
+
+  MacForgeKitTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests/MacForgeKitTests
+    dependencies:
+      - target: MacForgeKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rohindh.MacForge.KitTests
+        GENERATE_INFOPLIST_FILE: YES
+        # Tests run unsigned locally; CI signs with the same identity as the app.
+        CODE_SIGN_IDENTITY: "-"
+
+schemes:
+  MacForge:
+    build:
+      targets:
+        MacForge: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - MacForgeKitTests
+    archive:
+      config: Release

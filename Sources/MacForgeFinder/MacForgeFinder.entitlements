@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	  macOS forces a Finder Sync extension to be sandboxed even though the host app
+	  is not. That is why the extension forwards requests to the host rather than
+	  doing the work itself. See Sources/MacForgeKit/FileActions/FileActionRequest.swift.
+	-->
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+
+	<!-- Needed to read the files Finder has selected in order to decide which menu
+	     entries apply. -->
+	<key>com.apple.security.files.user-selected.read-only</key>
+	<true/>
+</dict>
+</plist>

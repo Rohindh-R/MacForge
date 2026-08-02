@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MacForge — fixes for the small things macOS gets in the way of</title>
+<meta name="description" content="A free, open-source macOS app with 197 fixes for everyday friction: Mission Control, the Dock, Finder, screenshots, keyboard remaps and more. Every setting it changes, it can put back.">
+<meta property="og:title" content="MacForge">
+<meta property="og:description" content="Fixes for the small things macOS gets in the way of. Free and open source.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="icon.png">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="icon-small.png">
+<style>
+  /* Steel and forge heat, taken from the app's own icon rather than invented for the
+     page: cold near-black ground, one warm accent, nothing else competing for it. */
+  :root {
+    --ink: #0a0d12;
+    --surface: #12161d;
+    --raised: #1a1f28;
+    --line: #242b36;
+    --line-soft: #1c222b;
+    --text: #e8ecf2;
+    --muted: #8a95a5;
+    --dim: #5d6675;
+    --heat-1: #ffa84d;
+    --heat-2: #ff5f3d;
+    --heat-ink: #1a0d06;
+    --steel: #8fa8cc;
+    --good: #4ade80;
+    --warn: #e8933a;
+    --measure: 1120px;
+    --radius: 14px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { animation: none !important; transition: none !important; }
+  }
+
+  body {
+    margin: 0;
+    background: var(--ink);
+    color: var(--text);
+    font: 16px/1.65 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
+          system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  .wrap { max-width: var(--measure); margin: 0 auto; padding: 0 24px; }
+
+  .mono {
+    font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+    font-size: 0.74rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  a { color: var(--steel); }
+  a:hover { color: var(--text); }
+  :focus-visible { outline: 2px solid var(--heat-1); outline-offset: 3px; border-radius: 4px; }
+
+  /* ---------- hero ---------- */
+
+  .hero {
+    position: relative;
+    padding: clamp(60px, 10vw, 110px) 0 clamp(48px, 7vw, 80px);
+    overflow: hidden;
+  }
+  /* The forge glow. One decorative flourish, placed where the eye starts. */
+  .hero::before {
+    content: "";
+    position: absolute;
+    top: -30%; left: 50%;
+    width: min(900px, 120vw); aspect-ratio: 1;
+    transform: translateX(-50%);
+    background: radial-gradient(circle, rgba(255,95,61,0.16), rgba(255,95,61,0) 62%);
+    pointer-events: none;
+  }
+  .hero > * { position: relative; }
+
+  .hero-grid {
+    display: grid;
+    gap: clamp(28px, 5vw, 56px);
+    align-items: center;
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 62rem) {
+    .hero-grid { grid-template-columns: 1.05fr 0.95fr; }
+  }
+
+  .hero img.app-icon {
+    width: clamp(88px, 12vw, 116px); height: auto;
+    display: block; margin-bottom: 22px;
+    filter: drop-shadow(0 14px 34px rgba(255,95,61,0.22));
+  }
+
+  h1 {
+    margin: 0 0 16px;
+    font-size: clamp(2.35rem, 6vw, 3.7rem);
+    line-height: 1.04;
+    letter-spacing: -0.033em;
+    font-weight: 700;
+    text-wrap: balance;
+  }
+  h1 em {
+    font-style: normal;
+    background: linear-gradient(100deg, var(--heat-1), var(--heat-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .lede {
+    margin: 0 0 26px;
+    font-size: clamp(1.05rem, 1.9vw, 1.24rem);
+    color: var(--muted);
+    max-width: 36ch;
+  }
+
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 12px 22px;
+    border-radius: 11px;
+    font-weight: 600; font-size: 1rem;
+    text-decoration: none;
+    border: 1px solid transparent;
+    transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--heat-1), var(--heat-2));
+    color: var(--heat-ink);
+    box-shadow: 0 8px 22px rgba(255,95,61,0.26);
+  }
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 30px rgba(255,95,61,0.34);
+    color: var(--heat-ink);
+  }
+  .btn-ghost { border-color: var(--line); color: var(--text); background: var(--surface); }
+  .btn-ghost:hover { border-color: var(--dim); color: var(--text); }
+
+  .req { margin: 14px 0 0; color: var(--dim); font-size: 0.88rem; }
+
+  .shot {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--raised);
+    box-shadow: 0 30px 70px rgba(0,0,0,0.55);
+    line-height: 0;
+  }
+  .shot img { width: 100%; height: auto; display: block; }
+
+  /* ---------- stat strip ---------- */
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 1px;
+    background: var(--line-soft);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin: clamp(36px, 6vw, 56px) 0;
+  }
+  .stat { background: var(--surface); padding: 18px 20px; }
+  .stat dt { color: var(--dim); margin-bottom: 4px; }
+  .stat dd {
+    margin: 0;
+    font-size: 1.5rem; font-weight: 650;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat dd small { font-size: 0.62em; color: var(--dim); font-weight: 500; }
+
+  /* ---------- sections ---------- */
+
+  section { padding: clamp(44px, 7vw, 76px) 0; }
+  section + section { border-top: 1px solid var(--line-soft); }
+
+  .eyebrow { color: var(--heat-1); margin: 0 0 10px; }
+  h2 {
+    margin: 0 0 12px;
+    font-size: clamp(1.6rem, 3.4vw, 2.15rem);
+    letter-spacing: -0.026em;
+    line-height: 1.15;
+    font-weight: 680;
+    text-wrap: balance;
+  }
+  .section-lede { margin: 0 0 32px; color: var(--muted); max-width: 62ch; }
+
+  .cards {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(258px, 1fr));
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .card h3 { margin: 0 0 6px; font-size: 1.02rem; font-weight: 620; letter-spacing: -0.01em; }
+  .card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+  .card code {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 0.86em; color: var(--steel);
+  }
+  .kbd-row { margin-top: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
+
+  kbd {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 0.78rem;
+    background: var(--raised);
+    border: 1px solid var(--line);
+    border-bottom-width: 2px;
+    border-radius: 6px;
+    padding: 2px 7px;
+    color: var(--text);
+  }
+
+  /* ---------- feature explorer ---------- */
+
+  .explorer-controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+  #q {
+    flex: 1 1 240px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 14px;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.95rem;
+  }
+  #q::placeholder { color: var(--dim); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 20px; }
+  .chip {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    font-family: inherit;
+    transition: border-color 0.12s ease, color 0.12s ease;
+  }
+  .chip:hover { color: var(--text); border-color: var(--dim); }
+  .chip[aria-pressed="true"] {
+    background: var(--raised);
+    border-color: var(--heat-2);
+    color: var(--text);
+  }
+  .chip .n { color: var(--dim); margin-left: 5px; font-variant-numeric: tabular-nums; }
+
+  /* All 210 rows are here, but expanded inline they make the page fourteen thousand
+     pixels tall and everything below them unreachable. Scrolling the list in place
+     keeps the whole thing available without burying the rest of the page. */
+  .feature-groups {
+    display: flex; flex-direction: column; gap: 26px;
+    max-height: 78vh; overflow-y: auto;
+    padding-right: 6px;
+    scrollbar-width: thin;
+  }
+  .feature-groups::-webkit-scrollbar { width: 9px; }
+  .feature-groups::-webkit-scrollbar-thumb {
+    background: var(--line); border-radius: 999px;
+  }
+  .group h3 { position: sticky; top: 0; background: var(--ink); padding: 4px 0; z-index: 1; }
+  .group h3 {
+    margin: 0 0 10px;
+    font-size: 0.92rem; font-weight: 640;
+    color: var(--steel);
+  }
+  ul.features {
+    list-style: none; margin: 0; padding: 0;
+    display: grid; gap: 1px;
+    background: var(--line-soft);
+    border: 1px solid var(--line-soft);
+    border-radius: 12px; overflow: hidden;
+  }
+  ul.features li {
+    background: var(--surface);
+    padding: 11px 15px;
+    display: flex; align-items: baseline; gap: 11px;
+    font-size: 0.945rem;
+  }
+  li .fid {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 0.74rem; color: var(--dim);
+    flex: 0 0 5.6rem;
+  }
+  li .ftitle { flex: 1 1 auto; }
+  li .fstatus { flex: 0 0 auto; font-size: 0.74rem; }
+  .planned .ftitle { color: var(--muted); }
+  .tag-shipped { color: var(--good); }
+  .tag-planned { color: var(--dim); }
+  #empty { color: var(--muted); padding: 22px 4px; }
+
+  /* ---------- notes ---------- */
+
+  .note {
+    display: flex; gap: 13px; align-items: flex-start;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--warn);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .note p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+  .note strong { color: var(--text); font-weight: 620; }
+
+  .steps {
+    counter-reset: step; list-style: none; margin: 0; padding: 0;
+    display: grid; gap: 12px;
+  }
+  .steps li {
+    counter-increment: step;
+    display: grid; grid-template-columns: 30px 1fr; gap: 14px; align-items: start;
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 12px; padding: 16px 18px;
+  }
+  .steps li::before {
+    content: counter(step);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 0.82rem;
+    color: var(--heat-1);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    width: 30px; height: 30px;
+    display: grid; place-items: center;
+  }
+  .steps strong { display: block; margin-bottom: 2px; font-weight: 620; }
+  .steps span.body { color: var(--muted); font-size: 0.95rem; }
+
+  /* ---------- footer ---------- */
+
+  footer {
+    border-top: 1px solid var(--line-soft);
+    padding: 40px 0 56px;
+    color: var(--dim);
+    font-size: 0.9rem;
+  }
+  .footer-grid { display: flex; flex-wrap: wrap; gap: 22px; justify-content: space-between; }
+  footer a { color: var(--muted); text-decoration: none; }
+  footer a:hover { color: var(--text); }
+  .footer-links { display: flex; gap: 18px; flex-wrap: wrap; }
+
+  /* Light mode: same palette, inverted ground. The heat stays the accent so the page
+     is recognisably the same product either way. */
+  @media (prefers-color-scheme: light) {
+    :root {
+      --ink: #f7f8fa;
+      --surface: #ffffff;
+      --raised: #f0f2f5;
+      --line: #e0e4ea;
+      --line-soft: #e8ebf0;
+      --text: #10151c;
+      --muted: #57616f;
+      --dim: #808b9a;
+      --heat-1: #d9631a;
+      --heat-2: #c8412a;
+      --heat-ink: #ffffff;
+      --steel: #3d6294;
+      --good: #17803d;
+      --warn: #b4661a;
+    }
+    .shot { box-shadow: 0 20px 46px rgba(16,21,28,0.14); }
+    .hero::before {
+      background: radial-gradient(circle, rgba(255,120,60,0.13), rgba(255,120,60,0) 62%);
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <img class="app-icon" src="icon.png" alt="The MacForge icon: an anvil on dark steel">
+      <h1>Fixes for the small things <em>macOS gets in the way of</em></h1>
+      <p class="lede">
+        One app, <span id="shipped-inline">197</span> of them. Close a window from Mission
+        Control. Cut and paste files in Finder. Stop a slipped pointer leaving a text
+        clipping on your desktop.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" id="download" href="#install">Download for macOS</a>
+        <a class="btn btn-ghost" href="#features">Browse every feature</a>
+      </div>
+      <p class="req">macOS 26 or later · Apple silicon · free and open source</p>
+    </div>
+    <div class="shot">
+      <img src="screenshot.png" width="1600" fetchpriority="high"
+           alt="The MacForge window, with features grouped into Behaviours and Commands">
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <dl class="stats">
+      <div class="stat"><dt class="mono">Features</dt><dd id="stat-shipped">197</dd></div>
+      <div class="stat"><dt class="mono">Categories</dt><dd id="stat-cats">17</dd></div>
+      <div class="stat"><dt class="mono">Price</dt><dd>Free <small>forever</small></dd></div>
+      <div class="stat"><dt class="mono">Telemetry</dt><dd>None</dd></div>
+    </dl>
+  </div>
+
+  <section id="what">
+    <div class="wrap">
+      <p class="eyebrow mono">What it actually does</p>
+      <h2>Small annoyances, each with a fix that already exists</h2>
+      <p class="section-lede">
+        Every one of these is something macOS can do, or nearly do, and simply does not
+        offer. MacForge collects them in one place with a switch next to each.
+      </p>
+      <div class="cards">
+        <div class="card">
+          <h3>Tidy up from Mission Control</h3>
+          <p>Point at a window and close it, minimize it, hide its app, or quit — without
+             leaving the overview to do it.</p>
+          <div class="kbd-row"><kbd>⌘W</kbd><kbd>⌘M</kbd><kbd>⌘H</kbd><kbd>⌘Q</kbd></div>
+        </div>
+        <div class="card">
+          <h3>Cut and paste files</h3>
+          <p>Move files in Finder the way every other file manager has for decades.</p>
+          <div class="kbd-row"><kbd>⌘X</kbd><kbd>⌘V</kbd></div>
+        </div>
+        <div class="card">
+          <h3>Stop accidental quits</h3>
+          <p>Require a deliberate quit — pressed twice, or held — so a mistyped shortcut
+             stops costing you an app.</p>
+          <div class="kbd-row"><kbd>⌘Q</kbd></div>
+        </div>
+        <div class="card">
+          <h3>No more text clippings</h3>
+          <p>A slipped pointer while text is selected no longer scatters
+             <code>.textClipping</code> files across your desktop.</p>
+        </div>
+        <div class="card">
+          <h3>Reinterpret Dock clicks</h3>
+          <p>Clicking the app you are already in hides it, minimizes it, or cycles its
+             windows. Middle-click quits.</p>
+        </div>
+        <div class="card">
+          <h3>Fifty Finder menu items</h3>
+          <p>Copy a path, compare two files, flatten a folder, strip metadata — from the
+             right-click menu, the Services menu, or Shortcuts.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="honest">
+    <div class="wrap">
+      <p class="eyebrow mono">Before you install it</p>
+      <h2>What it changes, and how to change it back</h2>
+      <p class="section-lede">
+        Most of these features work by altering real system settings. That deserves saying
+        plainly rather than burying in a licence agreement.
+      </p>
+      <div class="cards">
+        <div class="card">
+          <h3>It puts settings back</h3>
+          <p>Every setting MacForge changes is recorded first — the value <em>and</em> its
+             type — and restored when you switch the feature off. One button resets
+             everything at once.</p>
+        </div>
+        <div class="card">
+          <h3>It asks only when needed</h3>
+          <p>No wall of permission prompts at launch. Each is requested at the moment you
+             turn on something that needs it, so the reason is obvious.</p>
+        </div>
+        <div class="card">
+          <h3>Some features are marked fragile</h3>
+          <p>A few rely on undocumented macOS behaviour and can break on any update. They
+             are labelled in the app, not hidden.</p>
+        </div>
+      </div>
+      <div class="note" style="margin-top:16px">
+        <p><strong>The one thing reset cannot undo:</strong> a handful of features move or
+           rename files — tidying old downloads, archiving screenshots. Turning those off
+           stops them running, but files that already moved stay where they are.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <p class="eyebrow mono">Everything, in full</p>
+      <h2>The whole list</h2>
+      <p class="section-lede">
+        Nothing here is a roadmap item pretending to be a feature. Anything marked planned
+        is not in the app yet, and the ones that will never arrive say why in the
+        repository.
+      </p>
+
+      <div class="explorer-controls">
+        <input id="q" type="search" aria-label="Search features"
+               placeholder="Search features — try dock, finder, screenshot">
+      </div>
+      <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
+      <div class="feature-groups" id="groups"></div>
+      <p id="empty" hidden>No feature matches that.</p>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <p class="eyebrow mono">Getting it running</p>
+      <h2>Install</h2>
+      <p class="section-lede">
+        MacForge is not sandboxed and is not on the App Store — almost none of it would be
+        possible under the sandbox, which exists precisely to stop an app reaching outside
+        itself.
+      </p>
+      <ol class="steps">
+        <li><span><strong>Download the disk image</strong>
+          <span class="body">Grab the latest release and drag MacForge into your
+          Applications folder.</span></span></li>
+        <li><span><strong>Open it</strong>
+          <span class="body">The first launch may ask you to confirm, as macOS does for
+          anything downloaded outside the App Store.</span></span></li>
+        <li><span><strong>Grant what it asks for</strong>
+          <span class="body">Turn on a feature and MacForge requests the permission that
+          feature needs, then re-checks when you come back.</span></span></li>
+      </ol>
+      <div class="cta-row" style="margin-top:20px">
+        <a class="btn btn-primary" id="download-2" href="#install">Download for macOS</a>
+        <a class="btn btn-ghost" id="repo-link" href="#">Source on GitHub</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="settings-shot">
+    <div class="wrap">
+      <p class="eyebrow mono">Its own settings</p>
+      <h2>Nothing hidden behind a defaults command</h2>
+      <p class="section-lede">
+        Permissions, launching at login, and starting over all live in one place under
+        <kbd>⌘,</kbd> — separate from the catalogue of features, because they are about
+        MacForge rather than about your Mac.
+      </p>
+      <div class="shot" style="max-width:640px">
+        <img src="screenshot-settings.png" width="1120" loading="lazy"
+             alt="MacForge settings, showing startup and reset options">
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap footer-grid">
+    <div>
+      <div style="color:var(--muted);font-weight:600">MacForge</div>
+      <div>Free and open source. No account, no telemetry, no subscription.</div>
+      <div style="margin-top:6px" class="mono" id="version-line"></div>
+    </div>
+    <nav class="footer-links" aria-label="Footer">
+      <a id="footer-repo" href="#">GitHub</a>
+      <a id="footer-releases" href="#">Releases</a>
+      <a href="#features">Features</a>
+      <a href="#install">Install</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+  // release.json is written by the Pages workflow from the newest GitHub release, so the
+  // download button points somewhere real without this file ever being edited by hand.
+  var DEFAULT_REPO = "Rohindh-R/MacForge";
+  var ALL = [];
+  var activeCategory = null;
+
+  function loadJSON(path) {
+    return fetch(path, { cache: "no-cache" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; });
+  }
+
+  function wireLinks(release) {
+    var repo = (release && release.repo) || DEFAULT_REPO;
+    var repoURL = "https://github.com/" + repo;
+    var releasesURL = repoURL + "/releases";
+    // A release with no built asset yet sends people to the releases page rather than to
+    // a dead link.
+    var download = (release && release.url) || releasesURL;
+
+    ["download", "download-2"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) { el.href = download; }
+    });
+    [["repo-link", repoURL], ["footer-repo", repoURL], ["footer-releases", releasesURL]]
+      .forEach(function (pair) {
+        var el = document.getElementById(pair[0]);
+        if (el) { el.href = pair[1]; }
+      });
+    var version = document.getElementById("version-line");
+    if (version && release && release.tag) {
+      version.textContent = "Latest release " + release.tag;
+    }
+  }
+
+  function renderStats(data) {
+    var categories = {};
+    data.features.forEach(function (f) { categories[f.category] = true; });
+    document.getElementById("stat-shipped").textContent = data.shipped;
+    document.getElementById("stat-cats").textContent = Object.keys(categories).length;
+    document.getElementById("shipped-inline").textContent = data.shipped;
+  }
+
+  function renderChips(data) {
+    var counts = {};
+    data.features.forEach(function (f) {
+      counts[f.category] = (counts[f.category] || 0) + 1;
+    });
+    var chips = document.getElementById("chips");
+    var entries = Object.keys(counts).map(function (k) { return [k, counts[k]]; });
+    entries.sort(function (a, b) { return b[1] - a[1]; });
+    entries.unshift(["All", data.features.length]);
+
+    chips.innerHTML = "";
+    entries.forEach(function (entry) {
+      var button = document.createElement("button");
+      button.className = "chip";
+      button.type = "button";
+      button.setAttribute("aria-pressed", entry[0] === "All" ? "true" : "false");
+      button.appendChild(document.createTextNode(entry[0]));
+      var n = document.createElement("span");
+      n.className = "n";
+      n.textContent = entry[1];
+      button.appendChild(n);
+      button.addEventListener("click", function () {
+        activeCategory = entry[0] === "All" ? null : entry[0];
+        Array.prototype.forEach.call(chips.children, function (other) {
+          other.setAttribute("aria-pressed", "false");
+        });
+        button.setAttribute("aria-pressed", "true");
+        renderList();
+      });
+      chips.appendChild(button);
+    });
+  }
+
+  function renderList() {
+    var query = document.getElementById("q").value.trim().toLowerCase();
+    var matches = ALL.filter(function (f) {
+      if (activeCategory && f.category !== activeCategory) { return false; }
+      if (!query) { return true; }
+      return f.title.toLowerCase().indexOf(query) >= 0
+        || f.id.toLowerCase().indexOf(query) >= 0
+        || f.category.toLowerCase().indexOf(query) >= 0;
+    });
+
+    var order = [];
+    var groups = {};
+    matches.forEach(function (f) {
+      if (!groups[f.category]) { groups[f.category] = []; order.push(f.category); }
+      groups[f.category].push(f);
+    });
+
+    var host = document.getElementById("groups");
+    host.innerHTML = "";
+    document.getElementById("empty").hidden = matches.length > 0;
+
+    order.forEach(function (category) {
+      var features = groups[category];
+      var section = document.createElement("div");
+      section.className = "group";
+      var heading = document.createElement("h3");
+      heading.textContent = category + " · " + features.length;
+      var list = document.createElement("ul");
+      list.className = "features";
+
+      features.forEach(function (f) {
+        var shipped = f.status === "shipped";
+        var item = document.createElement("li");
+        if (!shipped) { item.className = "planned"; }
+
+        var id = document.createElement("span");
+        id.className = "fid";
+        id.textContent = f.id;
+        var title = document.createElement("span");
+        title.className = "ftitle";
+        // Titles come from a data file. Inserted as text, so the page cannot be
+        // rewritten by editing a checklist.
+        title.textContent = f.title;
+        var status = document.createElement("span");
+        status.className = "fstatus " + (shipped ? "tag-shipped" : "tag-planned");
+        status.textContent = shipped ? "shipped" : "planned";
+
+        item.appendChild(id);
+        item.appendChild(title);
+        item.appendChild(status);
+        list.appendChild(item);
+      });
+
+      section.appendChild(heading);
+      section.appendChild(list);
+      host.appendChild(section);
+    });
+  }
+
+  Promise.all([loadJSON("features.json"), loadJSON("release.json")])
+    .then(function (results) {
+      wireLinks(results[1]);
+      var data = results[0];
+      if (!data) { return; }
+      ALL = data.features;
+      renderStats(data);
+      renderChips(data);
+      renderList();
+      document.getElementById("q").addEventListener("input", renderList);
+    });
+</script>
+</body>
+</html>
